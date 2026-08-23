@@ -74,6 +74,10 @@ export type DashboardClip = {
   viralityScore: number | null;
   thumbnail: string | null;
   videoUrl: string | null;
+  hashtags: string[];
+  cropMode: "smart" | "center";
+  cropFocalX: number;
+  cropFocalY: number;
 };
 
 type ClipRow = {
@@ -85,6 +89,10 @@ type ClipRow = {
   created_at: string;
   thumbnail: string | null;
   video_url: string | null;
+  hashtags: string[] | null;
+  crop_mode: "smart" | "center" | null;
+  crop_focal_x: number | null;
+  crop_focal_y: number | null;
 };
 
 type ExportRow = {
@@ -161,7 +169,7 @@ export async function loadDashboardData(userId: string) {
   const [projectsResult, exportsResult, clipsResult, jobsResult, eventsResult, publishResult] = await Promise.all([
     supabase.from("projects").select("id,title,thumbnail,clip_count,status,created_at").eq("user_id", userId).order("created_at", { ascending: false }),
     supabase.from("exports").select("id,title,thumbnail,format,resolution,platform,clip_id,exported_at").eq("user_id", userId).order("exported_at", { ascending: false }),
-    supabase.from("clips").select("id,title,hook,duration,thumbnail,video_url,virality_score,created_at").eq("user_id", userId).order("created_at", { ascending: false }),
+    supabase.from("clips").select("id,title,hook,duration,thumbnail,video_url,virality_score,hashtags,crop_mode,crop_focal_x,crop_focal_y,created_at").eq("user_id", userId).order("created_at", { ascending: false }),
     supabase.from("jobs").select("id,status,stage,progress,message,error,last_error_code,dead_lettered_at,processing_attempts,max_attempts,created_at,completed_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
     supabase.from("job_events").select("id,job_id,event_type,stage,message,error_code,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(200),
     supabase.from("publish_requests").select("id,clip_id,platform,title,status,error,created_at,published_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
@@ -200,6 +208,7 @@ export async function loadDashboardData(userId: string) {
   const clips: DashboardClip[] = clipRows.map((clip) => ({
     id: String(clip.id), title: clip.title, hook: clip.hook, duration: clip.duration,
     viralityScore: clip.virality_score, thumbnail: clip.thumbnail, videoUrl: clip.video_url,
+    hashtags: clip.hashtags ?? [], cropMode: clip.crop_mode ?? "smart", cropFocalX: clip.crop_focal_x ?? 0.5, cropFocalY: clip.crop_focal_y ?? 0.5,
   }));
   return {
     projects,
@@ -237,12 +246,13 @@ export async function loadUserJobStatus(userId: string, jobId: string): Promise<
 
 export async function loadUserJobClips(userId: string, jobId: string) {
   const { data, error } = await getSupabase().from("clips")
-    .select("id,title,hook,duration,thumbnail,video_url,virality_score,created_at")
+    .select("id,title,hook,duration,thumbnail,video_url,virality_score,hashtags,crop_mode,crop_focal_x,crop_focal_y,created_at")
     .eq("job_id", jobId).eq("user_id", userId).order("created_at", { ascending: true });
   if (error) throw error;
   return (data ?? []).map((clip) => ({
     id: String(clip.id), title: clip.title, hook: clip.hook, duration: clip.duration,
     thumbnail: clip.thumbnail, videoUrl: clip.video_url, viralityScore: clip.virality_score,
+    hashtags: clip.hashtags ?? [], cropMode: clip.crop_mode ?? "smart", cropFocalX: clip.crop_focal_x ?? 0.5, cropFocalY: clip.crop_focal_y ?? 0.5,
   }));
 }
 

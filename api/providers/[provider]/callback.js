@@ -95,6 +95,7 @@ export default async function handler(req, res) {
       metadata,
       token_expires_at: tokens.expires_in ? new Date(Date.now() + Number(tokens.expires_in) * 1000).toISOString() : null,
       last_error: null,
+      verification_status: provider === 'tiktok' ? 'verified' : 'unverified',
       updated_at: new Date().toISOString()
     }, { onConflict: 'user_id,provider' });
     if (connectionError) throw connectionError;
