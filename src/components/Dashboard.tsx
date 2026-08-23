@@ -952,6 +952,7 @@ const Dashboard = () => {
                                     <div className="p-4 space-y-2">
                                       <h4 className="text-sm font-semibold truncate">{clip.title}</h4>
                                       <p className="text-xs text-muted-foreground line-clamp-2">{clip.hook}</p>
+                                      {!!clip.hashtags?.length && <div className="flex flex-wrap gap-1">{clip.hashtags.slice(0, 5).map((tag: string) => <span key={tag} className="rounded-md bg-brand/10 px-1.5 py-0.5 text-[9px] text-brand-3">{tag}</span>)}</div>}
                                       <div className="flex gap-2 pt-2">
                                         <Button size="sm" variant="outline" onClick={() => void handleDownloadClip(clip)} className="flex-1 text-[10px] h-8">
                                           Preview

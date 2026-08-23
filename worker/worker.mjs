@@ -7,7 +7,8 @@ import { rankCandidates } from "./lib/ai-provider.mjs";
 import { transcribeAudio } from "./lib/transcriber.mjs";
 import { downloadSource as downloadWithAdapter } from "./lib/source-adapter.mjs";
 import { writeCaptionFile } from "./lib/captions.mjs";
-import { videoFilterFor } from "./lib/render-profiles.mjs";
+import { videoFilterFor, smartCropOptions } from "./lib/render-profiles.mjs";
+import { generateHashtags } from "./lib/hashtags.mjs";
 import { publishClip } from "./lib/publishing.mjs";
 import { promisify } from "node:util";
 
@@ -171,7 +172,14 @@ async function renderCandidates(input, candidates, directory, transcript) {
   await updateJob(currentJob.id, { status: "generating_clips", stage: "generating_clips", progress: 75, message: "Rendering candidate clips..." }, true);
   const rendered = [];
   const captionFile = process.env.CLIPIQ_CAPTION_STYLE === "none" ? "" : await writeCaptionFile(directory, transcript, process.env.CLIPIQ_CAPTION_STYLE || "default");
-  const videoFilter = videoFilterFor(process.env.CLIPIQ_RENDER_PROFILE || "landscape", captionFile);
+  const videoFilter = videoFilterFor(
+    process.env.CLIPIQ_RENDER_PROFILE || "landscape",
+    captionFile,
+    process.env.CLIPIQ_SMART_CROP === "false" ? {} : smartCropOptions({
+      focalX: process.env.CLIPIQ_CROP_FOCAL_X,
+      focalY: process.env.CLIPIQ_CROP_FOCAL_Y,
+    }),
+  );
   for (let index = 0; index < candidates.length; index += 1) {
     await assertJobActive(currentJob);
     const candidate = candidates[index];
@@ -197,7 +205,7 @@ async function saveResults(job, rendered) {
     await assertJobActive(job);
     const storagePath = `${job.user_id}/${job.id}/${basename(clip.file)}`;
     await upload(clip.file, storagePath);
-    rows.push({ user_id: job.user_id, job_id: job.id, title: clip.title, hook: clip.hook, duration: `${Math.round(clip.duration)}s`, virality_score: clip.score, video_url: storagePath, status: "ready", captions: [], hashtags: [], platforms: ["TikTok", "Instagram", "YouTube"] });
+    rows.push({ user_id: job.user_id, job_id: job.id, title: clip.title, hook: clip.hook, duration: `${Math.round(clip.duration)}s`, virality_score: clip.score, video_url: storagePath, status: "ready", captions: [], hashtags: generateHashtags({ transcript: currentJob.transcript || "", title: clip.title }), platforms: ["TikTok", "Instagram", "YouTube"] });
   }
   await supabase("clips", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(rows) });
   await supabase(`projects?id=eq.${encodeURIComponent(job.project_id)}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "completed", clip_count: rows.length }) });
@@ -227,6 +235,7 @@ async function processJob(job) {
     const audio = await extractAudio(input, directory);
     await assertJobActive(job);
     const transcript = await transcribe(audio, directory);
+    job.transcript = transcript;
     await updateJob(job.id, { status: "analyzing", stage: "analyzing", progress: 65, message: "Selecting clip candidates..." }, true);
     const candidates = await selectCandidates(duration, transcript);
     const rendered = await renderCandidates(input, candidates, directory, transcript);
