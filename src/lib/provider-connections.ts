@@ -30,3 +30,16 @@ export async function disconnectProviderConnection(provider: ProviderName, acces
   if (!response.ok) throw new Error(body.error || "Could not disconnect provider.");
   return body.status as ProviderConnectionStatus;
 }
+
+export async function verifyTikTokConnection(accessToken: string) {
+  const response = await fetch(`/api/providers/tiktok/connect?action=verify`, { headers: { Authorization: `Bearer ${accessToken}` } });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error || "Could not verify TikTok connection.");
+  return body as {
+    configured: boolean;
+    connected: boolean;
+    verified: boolean;
+    accountName?: string | null;
+    checks?: { appCredentials?: boolean; callback?: boolean; account?: boolean; publishScope?: boolean };
+  };
+}
