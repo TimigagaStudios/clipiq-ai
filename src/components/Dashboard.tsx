@@ -126,13 +126,17 @@ const Dashboard = () => {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("provider") !== "youtube" || !params.has("connected")) return;
+    const callbackProvider = params.get("provider");
+    if (!callbackProvider || !["youtube", "instagram", "tiktok"].includes(callbackProvider) || !params.has("connected")) return;
+    
     const connected = params.get("connected") === "1";
     const error = params.get("error");
+    const label = providerLabels[callbackProvider as "youtube" | "instagram" | "tiktok"] || callbackProvider;
+
     void Promise.resolve().then(() => {
       setActiveTab("settings");
       setActiveSettingsTab("Connections");
-      setSettingsNotice(connected ? "YouTube connected successfully." : `YouTube connection failed: ${error || "Unknown OAuth error."}`);
+      setSettingsNotice(connected ? `${label} connected successfully.` : `${label} connection failed: ${error || "Unknown OAuth error."}`);
       if (connected) void refreshDashboardData();
     });
     window.history.replaceState({}, document.title, window.location.pathname);

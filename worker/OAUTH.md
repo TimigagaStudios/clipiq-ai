@@ -2,9 +2,9 @@
 
 Status: Deployment Pending.
 
-The connection route starts YouTube or Instagram OAuth only when server-side configuration exists. TikTok remains pending until its provider-specific flow is implemented.
+The connection route starts YouTube, Instagram, or TikTok OAuth only when server-side configuration exists.
 
-Required server-side variables for YouTube:
+Required server-side variables:
 
 ```text
 SUPABASE_URL
@@ -16,6 +16,9 @@ YOUTUBE_CLIENT_SECRET
 META_APP_ID
 META_APP_SECRET
 META_REDIRECT_URI
+TIKTOK_CLIENT_KEY
+TIKTOK_CLIENT_SECRET
+TIKTOK_REDIRECT_URI
 OAUTH_TOKEN_ENCRYPTION_KEY
 APP_URL
 ```

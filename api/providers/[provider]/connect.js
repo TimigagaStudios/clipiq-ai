@@ -49,5 +49,18 @@ export default async function handler(req, res) {
     const params = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, response_type: 'code', scope: 'instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement', state });
     return res.status(200).json({ provider, authUrl: `https://www.facebook.com/v20.0/dialog/oauth?${params}` });
   }
-  return res.status(501).json({ error: 'TikTok OAuth is prepared but its provider integration is still pending.' });
+  if (provider === 'tiktok') {
+    const clientId = process.env.TIKTOK_CLIENT_KEY;
+    const redirectUri = process.env.TIKTOK_REDIRECT_URI;
+    if (!clientId || !redirectUri) return res.status(503).json({ error: 'TikTok OAuth is not configured yet.' });
+    const params = new URLSearchParams({
+      client_key: clientId,
+      response_type: 'code',
+      scope: 'user.info.basic,video.upload,video.publish',
+      redirect_uri: redirectUri,
+      state
+    });
+    return res.status(200).json({ provider, authUrl: `https://www.tiktok.com/v2/auth/authorize/?${params}` });
+  }
+  return res.status(501).json({ error: 'Unsupported provider integration.' });
 }
